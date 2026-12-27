@@ -75,10 +75,12 @@ def pair(binary, args, timeout):
             log.close()
 
 
-def measure(binary, c, n, mode, iterations, hi=None):
+def measure(binary, c, n, mode, iterations, hi, root):
     from .reference import search, membership, Q0
     quantile = mode == 'quantile'
-    expected = search(n)[0] if quantile else membership(hi, c)
+    margins = []
+    expected = search(n, margins=margins)[0] if quantile else membership(hi, c)
+    warmup = expected if quantile else membership(hi, c, warmup=True)
     args = [str(n), str(c), str(iterations)]
     if not quantile:
         args.append(str(hi))
@@ -87,8 +89,21 @@ def measure(binary, c, n, mode, iterations, hi=None):
     if len(server) != iterations + 2 or server[0]['ring_dimension'] != 65536:
         raise ValueError('Missing iterations or unexpected ring')
     for i, (a, b) in enumerate(zip(server[1:], client[1:], strict=True)):
-        if (a['iteration'] != i or b['iteration'] != i or a['bits'] != (expected if quantile else '')
-                or b['bits'] != expected or a['q0'] != Q0 or b['q0'] != Q0
+        wanted = expected if i else warmup
+        if a['bits'] != (wanted if quantile else '') or b['bits'] != wanted:
+            failure = dict(classes=c, n=n, mode=mode, iteration=i, expected=wanted,
+                           client_bits=b['bits'], server_bits=a['bits'])
+            if quantile:
+                # After the first divergent branch, the search paths are no longer comparable.
+                for j, margin in enumerate(margins):
+                    if any(r['bits'][j:j+1] != wanted[j] for r in (a, b)):
+                        failure.update(round=j+1, fp64_count_minus_target=margin,
+                                       within_count_budget=abs(margin) <= .05)
+                        break
+            path = root / f'parity_failure_{c}_{n}_{mode}.json'
+            save_json(path, failure)
+            raise RuntimeError(f'Strict parity failed. Details in {path}')
+        if (a['iteration'] != i or b['iteration'] != i or a['q0'] != Q0 or b['q0'] != Q0
                 or a['rounds'] != (12 if quantile else 1) or a['masked_ct_bytes'] != b['masked_ct_bytes']
                 or a['emp_sent'] != b['emp_received'] or a['emp_received'] != b['emp_sent']):
             raise RuntimeError(f'{mode} parity, round or wire failure at iteration {i}')
@@ -193,7 +208,7 @@ def main():
                     if psutil.virtual_memory().available < 24 * GIB:
                         raise MemoryError('Less than 24 GiB available')
                     print('START', key, flush=True)
-                    case = measure(binary, c, n, mode, args.iterations, hi)
+                    case = measure(binary, c, n, mode, args.iterations, hi, root)
                     result['cases'].append(case)
                     export(root, result)
                     print('PASS', key, flush=True)

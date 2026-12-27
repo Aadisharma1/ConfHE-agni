@@ -22,12 +22,18 @@ for cmd in cmake ninja g++ openssl git; do
 done
 headers() {
     printf '#include <openssl/ssl.h>\n#include <gmp.h>\n#include <boost/version.hpp>\n' |
-        g++ -isystem "$CONDA_PREFIX/include" -E -x c++ - >/dev/null
+        "${CXX:-g++}" -isystem "$CONDA_PREFIX/include" -E -x c++ - >/dev/null
 }
 if (( missing )) || ! headers; then
     conda install --yes -p "$CONDA_PREFIX" -c conda-forge cmake ninja gmp openssl boost-cpp "${deps[@]}"
 fi
-for cmd in cmake ninja g++ openssl git; do command -v "$cmd"; done
+# Conda compiler activation may only provide target-prefixed executables.
+if ! command -v g++ >/dev/null; then
+    export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-g++"
+    export CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-gcc"
+    [[ -x "$CXX" && -x "$CC" ]] || { echo 'Missing Conda C/C++ compiler pair'; exit 2; }
+fi
+for cmd in cmake ninja "${CXX:-g++}" openssl git; do command -v "$cmd"; done
 headers
 python -m pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0+cu128 torchvision==0.25.0+cu128
 python -m pip install -r requirements.txt

@@ -1,6 +1,9 @@
 # ConfHE v4 on Agni
-From the checkout root on one allocated sm_120 GPU. Use Bash and Conda. Keep the allocation active.
+On an allocated sm_120 GPU node with Bash, Conda and private GitHub access, keep the allocation active.
 ```bash
+git clone https://github.com/aadisharma1/ConfHE-agni.git
+cd ConfHE-agni
+source "$(conda info --base)/etc/profile.d/conda.sh"
 conda create -y -n confhe-agni -c conda-forge python=3.12 pip
 conda activate confhe-agni
 export DATA_DIR="$HOME/data/medmnist"

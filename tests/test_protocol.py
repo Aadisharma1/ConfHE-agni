@@ -76,5 +76,26 @@ def test_public_fixture_vs_v4(n):
     bits, hi = search(n)
     assert len(bits) == 12
     assert hi == conservative_quantile_v4(scores, .1)['q_hi']
+    assert membership(hi, 2) == '11'
+    assert membership(hi, 2, warmup=True) == '01'
     for c in (2, 7, 9):
+        assert set(membership(hi, c, warmup=True)) == {'0', '1'}
         assert len(membership(hi, c)) == c
+
+
+def test_divergent_bit_is_saved_and_rejected(monkeypatch, tmp_path):
+    import json
+    from src import serial
+
+    # Flip the first ambiguous decision in the public fixture. No timing data is needed.
+    margins = []
+    expected, _ = search(1024, margins=margins)
+    index = next(i for i, value in enumerate(margins) if abs(value) <= .05)
+    flipped = expected[:index] + str(1 - int(expected[index])) + expected[index+1:]
+    rows = [{'ring_dimension': 65536}, {'bits': flipped}, {'bits': expected}]
+    monkeypatch.setattr(serial, 'pair', lambda *_: ({'server': rows, 'client': rows}, None))
+    with pytest.raises(RuntimeError, match='Strict parity failed'):
+        serial.measure(None, 2, 1024, 'quantile', 1, None, tmp_path)
+    failure = json.loads((tmp_path / 'parity_failure_2_1024_quantile.json').read_text())
+    assert failure['round'] == index + 1 and failure['within_count_budget']
+    assert failure['fp64_count_minus_target'] == margins[index]

@@ -265,6 +265,8 @@ int run(int argc, char** argv, bool quantile) {
                         std::vector<double> logits(classes);
                         lanes.resize(slots);
                         for (unsigned y = 0; y < classes; ++y) logits[y] = (int(y * 17 % 101) - 50) / 100.;
+                        // Exercise both outcomes before timing the original binary fixture.
+                        if (classes == 2 && iteration == 0) logits = {-.45, .45};
                         for (unsigned y = 0; y < classes; ++y) {
                             unsigned index = 0;
                             for (unsigned j = 0; j < classes; ++j) if (j != y) {
