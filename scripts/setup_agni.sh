@@ -25,7 +25,7 @@ headers() {
         "${CXX:-g++}" -isystem "$CONDA_PREFIX/include" -E -x c++ - >/dev/null
 }
 if (( missing )) || ! headers; then
-    conda install --yes -p "$CONDA_PREFIX" --override-channels -c conda-forge cmake ninja gmp openssl boost-cpp "${deps[@]}"
+    "${CONDA_EXE:-conda}" install --yes -p "$CONDA_PREFIX" --override-channels -c conda-forge cmake ninja gmp openssl boost-cpp "${deps[@]}"
 fi
 # Conda compiler activation may only provide target-prefixed executables.
 if ! command -v g++ >/dev/null; then
