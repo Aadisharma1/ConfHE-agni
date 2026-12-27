@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def audit():
     native = ROOT/'fhe'/'confhe_quantile'
     files = sorted(native.glob('*')) + sorted((ROOT/'scripts').glob('*.sh'))
+    files.append(ROOT/'agni.sh')
     files += sorted((ROOT/'src').rglob('*.py'))
     sources = {path: path.read_text(encoding='utf-8') for path in files}
     for path, text in sources.items():

@@ -1,6 +1,14 @@
 # ConfHE v4
 [Agni runbook](AGNI_RUNBOOK.md) · [Build and benchmark scripts](scripts/)
 
+Start or resume on an allocated Agni GPU node with Conda available.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Aadisharma1/ConfHE-agni/main/agni.sh | bash
+```
+
+After `Started ConfHE`, setup, tests and both experiments run under nohup. Monitor with `tail -f ~/logs/confhe.log`. The allocation must remain active after logout.
+
 The standalone checkout includes a byte-for-byte frozen ResNet-18 summary and four arrays per dataset (validation and test logits and labels). No images, model weights or local paths are required for the regression suite. The v4 evaluator uses 20 seeded half splits, the original real-arithmetic certificate and the original coverage and inflation gates. All new results go under results/. The pretrained torchvision DenseNet-121 uses inverse training frequency weights, validation top-1 selection with first-epoch tie breaking, and no access to test samples until selection finishes. PathMNIST trains for three epochs and the other two datasets for five.
 
 The regression compares every recorded metric, decision gate and certificate exactly. Linux allows an absolute difference of 1e-12 only for the scalar validation temperature fitted by SciPy. The original Windows regression also checks that temperature exactly.
