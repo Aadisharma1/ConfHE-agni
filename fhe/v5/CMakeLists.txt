@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.18)
+project(confhe_v5 LANGUAGES CXX)
+find_package(OpenFHE 1.6.1 EXACT CONFIG REQUIRED)
+find_package(OpenMP REQUIRED)
+if(NOT OpenFHE_NATIVE_SIZE STREQUAL "64")
+    message(FATAL_ERROR "Use the existing 64-bit OpenFHE build")
+endif()
+add_executable(confhe_v5 audit.cpp)
+target_compile_features(confhe_v5 PRIVATE cxx_std_17)
+target_include_directories(confhe_v5 SYSTEM PRIVATE
+    ${OpenFHE_INCLUDE} ${OpenFHE_INCLUDE}/core ${OpenFHE_INCLUDE}/pke
+    ${OpenFHE_INCLUDE}/binfhe ${OpenFHE_INCLUDE}/third-party/include)
+separate_arguments(OF_FLAGS NATIVE_COMMAND "${OpenFHE_CXX_FLAGS}")
+target_compile_options(confhe_v5 PRIVATE ${OF_FLAGS})
+target_link_libraries(confhe_v5 PRIVATE ${OpenFHE_SHARED_LIBRARIES} OpenMP::OpenMP_CXX)
+target_compile_definitions(confhe_v5 PRIVATE OF_INTERNAL_OMP=$<BOOL:${OpenFHE_OPENMP}>)

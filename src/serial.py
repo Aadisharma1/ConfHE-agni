@@ -157,7 +157,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--smoke-test', action='store_true')
-    parser.add_argument('--iterations', type=int, default=3)
+    parser.add_argument('--iterations', '--reps', type=int, default=10)
     parser.add_argument('--bin', type=Path, default=Path.home()/'.local'/'bin')
     parser.add_argument('--output', type=Path, default=ROOT/'results')
     args = parser.parse_args()
