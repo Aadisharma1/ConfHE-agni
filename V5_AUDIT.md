@@ -8,8 +8,16 @@ GPU setup, package installation or a dataset download. The original pytest suite
 includes small synthetic CPU tests of the training code.
 
 ```bash
-bash scripts/run_agni_v5.sh --reps 10
+bash scripts/run_agni_v5.sh --detach --reps 10
 ```
+
+Wait for `Started ConfHE v5` before disconnecting. The launcher verifies the caches
+and environment in the foreground, then uses `nohup` with all three terminal streams
+redirected. The allocation must stay active. Follow `tail -F ~/logs/v5.log` after
+reconnecting. The log is appended on each start. A shared lock rejects duplicate runs.
+Omit `--detach` for a foreground run. The final step checks the archive and reports
+failed scientific gates separately. To repeat just that check, run
+`python scripts/audit_v5.py` from the checkout.
 
 The default medical parity study uses all calibration and test examples in seeded
 half split 0 of each cache, both alpha values, both error budgets, and both marginal

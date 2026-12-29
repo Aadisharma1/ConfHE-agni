@@ -3,7 +3,12 @@
 set -eo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p results "$HOME/logs"
-exec 9>"$HOME/logs/confhe-agni.lock"
+detach=0
+if [[ ${1:-} == --detach ]]; then
+    detach=1
+    shift
+fi
+exec 9>>"$HOME/logs/confhe-agni.lock"
 flock -n 9 || { echo 'Another ConfHE run is active.' >&2; exit 1; }
 export CUDA_VISIBLE_DEVICES="" PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
@@ -31,7 +36,22 @@ fi
 for path in "$HOME/.local/bin/confhe_quantile" "$HOME/.local/bin/confhe_2pc" build/manifest.json; do
     [[ -s "$path" ]] || { echo "Missing v4 protocol artifact $path. Restore the original Agni build." >&2; exit 2; }
 done
-cmake -S fhe/v5 -B build/v5 -DCMAKE_BUILD_TYPE=Release "-DOpenFHE_DIR=$of_dir"
-cmake --build build/v5 --target confhe_v5 --parallel 1
-python -m pytest -q
-python -m src.v5 "$@"
+export OpenFHE_DIR="$of_dir"
+for cmd in cmake taskset; do
+    command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 2; }
+done
+if (( ! detach )); then
+    exec bash scripts/v5_worker.sh "$@"
+fi
+command -v nohup >/dev/null || { echo 'Missing nohup' >&2; exit 2; }
+log="$HOME/logs/v5.log"
+# The worker inherits the open lock, but none of the SSH terminal streams.
+nohup bash scripts/v5_worker.sh "$@" </dev/null >>"$log" 2>&1 &
+pid=$!
+sleep 1
+if ! kill -0 "$pid" 2>/dev/null; then
+    tail -n 20 "$log" >&2
+    wait "$pid"
+    exit
+fi
+echo "Started ConfHE v5 (PID $pid). Log: $log"
